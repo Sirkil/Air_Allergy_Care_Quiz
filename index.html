@@ -9,10 +9,11 @@
 <body>
   <header>
     <img class="campaign" src="assets/logo.png" alt="Air and Allergy Care for Pharmacists">
-    <div class="partners">
-      <img src="assets/opella.png" alt="Opella">
-      <img src="assets/telfast.png" alt="Telfast">
+    <div class="clock" role="timer">
+      <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><circle id="ring" cx="32" cy="32" r="29" pathLength="100"/></svg>
+      <strong id="seconds">20</strong><span>s</span>
     </div>
+    <img class="telfast" src="assets/telfast.png" alt="Telfast">
   </header>
   <main>
     <section id="start" class="split" aria-labelledby="title">
@@ -40,15 +41,9 @@
       </form>
     </section>
     <section id="question" hidden aria-labelledby="prompt">
-      <div class="status">
-        <div class="progress">
-          <p>Question <b id="number">1</b> <span>of 7</span></p>
-          <div class="track" aria-hidden="true"></div>
-        </div>
-        <div class="clock" role="timer">
-          <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><circle id="ring" cx="32" cy="32" r="29" pathLength="100"/></svg>
-          <strong id="seconds">20</strong><span>s</span>
-        </div>
+      <div class="progress">
+        <p>Question <b id="number">1</b> <span>of 7</span></p>
+        <div class="track" aria-hidden="true"></div>
       </div>
       <h2 id="prompt" tabindex="-1"></h2>
       <div id="options"></div>
@@ -79,6 +74,7 @@
       </div>
     </section>
   </main>
+  <footer><img src="assets/opella.png" alt="Opella"></footer>
   <script src="config.js"></script>
   <script src="questions.js"></script>
   <script src="quiz.js"></script>

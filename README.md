@@ -1,6 +1,16 @@
 # Air and Allergy Care for Pharmacists
 
-Open `index.html` to try the quiz locally. It works without a build step. The default configuration keeps results on the device and displays a preview notice after the seventh question.
+Open `index.html` to try the quiz locally. It works without a build step. A configured `SUBMISSION_URL` sends results to the sheet even when the quiz is opened locally. For preview only, set it to an empty string.
+
+## If the quiz shows Retry after deployment
+
+Keep the results page open. Refreshing clears the pending attempt.
+
+1. Open the [submission spreadsheet](https://docs.google.com/spreadsheets/d/1pbfklhiHhYuICLRITd3RSTxVuXnEWU585GtSHpOeQiY/edit) and select **Extensions → Apps Script**. Use the same script project that owns your deployment.
+2. In the function dropdown select **setupQuizSheet** and click **Run**. Approve access if prompted. Wait for **Execution completed**. Deploying alone does not run this function. It saves the spreadsheet ID in the project's [script properties](https://developers.google.com/apps-script/guides/properties), which the existing deployment reads on each submission.
+3. Return to the open result and click **Retry**. Confirm **Result saved.** and check column R in the Submissions tab. Running setup alone needs no new deployment or URL change.
+
+If the retry fails again, check **Executions** in the Apps Script project. Open the most recent **doPost** entry and inspect its logs, even if its status says completed. The script catches spreadsheet errors and returns a failure response.
 
 ## Connect Google Sheets
 
