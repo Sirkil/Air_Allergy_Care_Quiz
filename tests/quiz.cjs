@@ -18,11 +18,21 @@ const url=pathToFileURL(require('node:path').resolve('index.html')).href;
     body:"const SUBMISSION_URL = '"+(configured?endpoint:'')+"';"
   }));
   const requests=[];
+  const checks=[];
+  let failCheck=true;
   await page.route(endpoint,async route=>{
     const data=JSON.parse(route.request().postData());
-    requests.push(data);
+    if(data.action==='checkEmail'){
+     checks.push(data);
+     if(failCheck) return route.abort();
+    } else {
+     requests.push(data);
+     if(requests.length===1){
+      send(data); // Saved, but the response never reached this tab.
+      return route.abort();
+     }
+    }
     const result=send(data);
-    if(requests.length===1) return route.abort();
     await route.fulfill({json:result,headers:{'Access-Control-Allow-Origin':'*'}});
   });
   await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
@@ -42,7 +52,7 @@ const url=pathToFileURL(require('node:path').resolve('index.html')).href;
     if(h>height+1)overflow.push(screen+'@'+width+'x'+height+' +'+(h-height));
    }
   }
-  async function begin(){
+  async function begin(email='sara@example.com'){
    await page.goto(url);
    assert.equal(await page.isDisabled('.primary'),true);
    await page.fill('#name','   ');
@@ -51,9 +61,9 @@ const url=pathToFileURL(require('node:path').resolve('index.html')).href;
    await page.fill('#name',' Sara Hassan ');
    await page.fill('#email','bad@invalid');
    assert.equal(await page.isDisabled('.primary'),true);
-   await page.fill('#email','sara@example.com');
+   await page.fill('#email',email);
    assert.equal(await page.isEnabled('.primary'),true);
-   await page.locator('.primary').evaluate(b=>b.click());
+   await page.locator('.primary').evaluate(b=>{b.click();b.click()});
   }
   async function pick(letter){
    await page.locator('#options button').nth('ABCD'.indexOf(letter)).evaluate(b=>{b.click();b.click()});
@@ -73,8 +83,18 @@ const url=pathToFileURL(require('node:path').resolve('index.html')).href;
   assert.equal(await text('#total'),'210');
   assert.match(await text('#notice'),/Preview only/);
   assert.equal(requests.length,0);
+  assert.equal(checks.length,0);
   configured=true;
   await begin();
+  await page.getByText(/Couldn’t check/).waitFor();
+  assert.equal(await page.isHidden('#question'),true);
+  assert.deepEqual(checks,[{action:'checkEmail',email:'sara@example.com'}]);
+  assert.equal(await page.isEnabled('.primary'),true);
+  failCheck=false;
+  await page.locator('.primary').evaluate(b=>b.click());
+  await page.locator('#question').waitFor();
+  assert.equal(checks.length,2);
+  assert.equal(rows.length,1);
   await page.clock.runFor(8000);
   await pick('A');
   assert.equal(await text('#feedback'),'Correct! +22 points');
@@ -99,8 +119,27 @@ const url=pathToFileURL(require('node:path').resolve('index.html')).href;
   assert.deepEqual(requests[0],requests[1]);
   assert.equal(rows.length,2);
   assert.deepEqual(rows[1].slice(1),['Sara Hassan','sara@example.com','A',22,'A',0,'Timed out',0,'C',30,'C',30,'B',30,'C',30,142]);
+  await begin('SARA@Example.com');
+  await page.getByText(/already been completed/).waitFor();
+  assert.equal(await page.isHidden('#question'),true);
+  await page.fill('#name','Someone Else');
+  assert.equal(await page.isDisabled('.primary'),true);
+  await layouts('duplicate');
+  await page.fill('#email','new@example.com');
+  assert.equal(await text('#email-status'),'');
+  await page.locator('.primary').evaluate(b=>b.click());
+  await page.locator('#question').waitFor();
+  // Simulate another device finishing while this quiz is open.
+  assert.equal(send({...requests[0],id:'c'.repeat(32),email:'new@example.com'}).ok,true);
+  for(const choice of key){
+   await pick(choice);
+   await page.clock.runFor(1150);
+  }
+  await page.getByText(/This score was not saved/).waitFor();
+  assert.equal(await page.isHidden('#retry'),true);
+  assert.equal(rows.length,3);
   assert.deepEqual(errors,[]);
-  console.log('PASS 11 viewport sizes, required fields, perfect and mixed runs, timer, duplicate clicks, retry and matching sheet totals');
+  console.log('PASS 11 viewport sizes, required fields, scoring, timer, retry, failed checks, repeat emails and concurrent submissions');
   console.log('Vertical scroll:',overflow.join(', '));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -35,9 +35,10 @@
         <label for="email">Email address</label>
         <div class="field">
           <svg viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
-          <input id="email" name="email" type="email" pattern=".+@.+[.].+" placeholder="Enter your email address" autocomplete="email" maxlength="254" required>
+          <input id="email" name="email" type="email" pattern=".+@.+[.].+" placeholder="Enter your email address" autocomplete="email" maxlength="254" aria-describedby="email-status" required>
         </div>
-        <button class="primary" type="submit" disabled>Start quiz <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+        <p id="email-status" role="status"></p>
+        <button class="primary" type="submit" disabled><span id="start-label">Start quiz</span> <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
       </form>
     </section>
     <section id="question" hidden aria-labelledby="prompt">

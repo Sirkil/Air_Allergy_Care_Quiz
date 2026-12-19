@@ -5,6 +5,8 @@
   const startButton = form.querySelector('button');
   const nameInput = byId('name');
   const emailInput = byId('email');
+  const emailStatus = byId('email-status');
+  const completedMessage = 'This quiz has already been completed with this email.';
   const options = byId('options');
   const feedback = byId('feedback');
   const duration = 20000;
@@ -12,6 +14,8 @@
   const answers = [];
   const track = document.querySelector('.track');
   let player;
+  let completedEmail;
+  let checkFailed = false;
   let deadline;
   let active = false;
   let frame;
@@ -21,19 +25,46 @@
   for (const question of questions) track.append(document.createElement('i'));
 
   function validate() {
-    startButton.disabled = !!player || !nameInput.value.trim() || !emailInput.validity.valid;
+    const completed = emailInput.value.trim().toLowerCase() === completedEmail;
+    startButton.hidden = completed;
+    startButton.disabled = emailInput.disabled || !!player || completed || !nameInput.value.trim() || !emailInput.validity.valid;
+    emailInput.setAttribute('aria-invalid', String(completed));
+    emailStatus.textContent = completed ? completedMessage : checkFailed ? 'Couldn’t check this email. Please try again.' : '';
   }
 
+  emailInput.addEventListener('input', () => { checkFailed = false; });
   form.addEventListener('input', validate);
   form.addEventListener('change', validate);
   window.addEventListener('pageshow', validate);
   validate();
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     validate();
     if (startButton.disabled) return;
-    player = { name: nameInput.value.trim(), email: emailInput.value.trim() };
+    const email = emailInput.value.trim();
+    if (SUBMISSION_URL) {
+      checkFailed = false;
+      nameInput.disabled = emailInput.disabled = startButton.disabled = true;
+      emailStatus.textContent = '';
+      byId('start-label').textContent = 'Checking email…';
+      try {
+        const result = await post({ action: 'checkEmail', email });
+        if (result.ok !== true || typeof result.completed !== 'boolean') throw new Error('Check failed');
+        if (result.completed) {
+          completedEmail = email.toLowerCase();
+          return;
+        }
+      } catch {
+        checkFailed = true;
+        return;
+      } finally {
+        nameInput.disabled = emailInput.disabled = false;
+        byId('start-label').textContent = 'Start quiz';
+        validate();
+      }
+    }
+    player = { name: nameInput.value.trim(), email };
     startButton.disabled = true;
     form.reset();
     byId('start').hidden = true;
@@ -138,30 +169,40 @@
     sendResult();
   }
 
-  async function sendResult() {
-    const retry = byId('retry');
-    const notice = byId('notice');
-    retry.hidden = true;
-    notice.textContent = 'Saving your result…';
+  async function post(data) {
     const controller = new AbortController();
     const abort = setTimeout(() => controller.abort(), 35000);
     try {
       const response = await fetch(SUBMISSION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify(submission),
+        body: JSON.stringify(data),
         credentials: 'omit',
         signal: controller.signal
       });
       if (!response.ok) throw new Error('Request failed');
-      const result = await response.json();
+      return await response.json();
+    } finally {
+      clearTimeout(abort);
+    }
+  }
+
+  async function sendResult() {
+    const retry = byId('retry');
+    const notice = byId('notice');
+    retry.hidden = true;
+    notice.textContent = 'Saving your result…';
+    try {
+      const result = await post(submission);
+      if (result.code === 'already_completed') {
+        notice.textContent = completedMessage + ' This score was not saved.';
+        return;
+      }
       if (!result.ok || result.id !== submission.id) throw new Error('Unconfirmed submission');
       notice.textContent = 'Result saved.';
     } catch {
       notice.textContent = 'Couldn’t confirm your result was saved.';
       retry.hidden = false;
-    } finally {
-      clearTimeout(abort);
     }
   }
 

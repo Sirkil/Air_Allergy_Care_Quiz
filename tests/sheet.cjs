@@ -6,10 +6,14 @@ const table = {
   getLastRow: () => rows.length,
   getMaxRows: () => 1000,
   getRange(row, column, count, width) {
-    assert.equal(column, 1);
+    assert.ok(column === 1 || column === 3);
     return {
-      getValues() { return rows.slice(row - 1, row - 1 + count); },
+      getValues() {
+        return rows.slice(row - 1, row - 1 + count)
+          .map(values => values.slice(column - 1, column - 1 + width));
+      },
       setValues([values]) {
+        if (row > 1) assert.equal(locked,true);
         assert.equal(width, values.length);
         rows[row - 1] = Array.from(values);
         return this;
@@ -47,12 +51,23 @@ if(require.main === module){
   assert.deepEqual(Array.from(questions,q=>q.correct),key);
   const data = {id:'a'.repeat(32),name:'=test',email:'test@example.org',
     answers:key.map(choice=>({choice,remaining:20}))};
+  const check = email => send({action:'checkEmail',email});
+  assert.deepEqual(check('bad'),{ok:false});
+  assert.deepEqual(check(data.email),{ok:true,completed:false});
+  assert.deepEqual(check(data.email),{ok:true,completed:false});
+  assert.equal(rows.length,1);
   assert.equal(send(data).ok,true);
+  assert.deepEqual(check(' TEST@Example.org '),{ok:true,completed:true});
+  assert.deepEqual(send({...data,id:'c'.repeat(32),name:'Other',email:' Test@example.ORG '}),
+    {ok:false,code:'already_completed'});
+  assert.equal(send({...data,email:'different@example.org'}).ok,false);
   assert.equal(send(data).ok,true);
   assert.equal(rows.length,2);
   assert.equal(rows[1][1],"'=test");
   assert.equal(rows[1].at(-1),210);
   data.id='b'.repeat(32);
+  data.email='second@example.org';
+  assert.deepEqual(check(data.email),{ok:true,completed:false});
   data.answers[0]={choice:null,remaining:0};
   data.answers[1]={choice:'C',remaining:20};
   data.answers[2].remaining=1;
@@ -68,8 +83,16 @@ if(require.main === module){
   assert.equal(send({}).ok,false);
   assert.equal(locked,false);
   assert.equal(rows.length,3);
+  // Results entered before the email check may have mixed case, spaces and no note.
+  rows[2][2]='  SECOND@example.org ';
+  notes[2]=[''];
+  assert.deepEqual(check(data.email),{ok:true,completed:true});
+  data.answers[2].remaining=1;
+  assert.deepEqual(send(data),{ok:false,code:'already_completed'});
+  assert.equal(rows.length,3);
+  assert.equal(locked,false);
   rows[0][0]='Other sheet';
   assert.throws(()=>script.setupQuizSheet(),/different headers/);
-  console.log('PASS headers, scoring, validation, duplicate retries and header protection');
+  console.log('PASS headers, scoring, validation, email checks, duplicate rejection and safe retries');
 }
 module.exports={send,rows,key};

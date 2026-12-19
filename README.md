@@ -2,6 +2,17 @@
 
 Open `index.html` to try the quiz locally. It works without a build step. A configured `SUBMISSION_URL` sends results to the sheet even when the quiz is opened locally. For preview only, set it to an empty string.
 
+## Update the existing deployment for one result per email
+
+1. In the [submission spreadsheet](https://docs.google.com/spreadsheets/d/1pbfklhiHhYuICLRITd3RSTxVuXnEWU585GtSHpOeQiY/edit), open **Extensions → Apps Script**. Replace the contents of `Code.gs` with the updated file and save. Keep the existing Submissions tab and its rows.
+2. Choose **Deploy → Manage deployments**, select the current web app, click **Edit**, select **New version**, then **Deploy**. The existing URL in `config.js` stays the same. If the sheet already accepts results, setup is complete.
+3. Publish the updated `index.html`, `quiz.js` and `styles.css` together **after** updating Apps Script. The new page blocks starts if it cannot confirm eligibility, including when the old script is still deployed.
+4. Enter an email already in column C and press **Start quiz**. Confirm the completion message appears without starting the timer or adding a row.
+
+The check compares the address against column C, ignoring capitalization and surrounding spaces. It sends no email and does not verify inbox ownership. Anyone with the quiz link can check whether an address has participated. No names or scores are returned by this check.
+
+Only saved results count. An unfinished quiz can be restarted. If two devices start before either saves, only the first result is accepted. A retry of that same submission remains safe. Preview mode with an empty URL skips both checking and saving.
+
 ## If the quiz shows Retry after deployment
 
 Keep the results page open. Refreshing clears the pending attempt.

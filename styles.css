@@ -37,6 +37,11 @@ input::placeholder{color:#807582;opacity:1}
 .primary svg{width:1em;stroke-width:2.4}
 .primary:disabled{opacity:.55;filter:saturate(.5)}
 .primary:enabled:hover{filter:brightness(1.06)}
+#email-status:not(:empty){margin-top:12px;padding:8px 10px;background:#fff3df;color:var(--ink);border-radius:10px;font-size:16px;line-height:1.25;font-weight:700;text-align:center;text-wrap:balance}
+#email-status:not(:empty)+.primary{margin-top:12px}
+@media(max-height:630px){
+  #email-status:not(:empty){font-size:15px;padding-block:5px;margin-top:9px}
+}
 #question{max-width:850px}
 .progress p{font-size:22px;font-weight:700}
 .progress span{opacity:.8}
